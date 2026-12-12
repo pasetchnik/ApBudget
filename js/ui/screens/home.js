@@ -114,7 +114,7 @@ function feedMarkup(items) {
           <span class="op-row__sub">${item.subtitle}</span>
         </span>
         <span class="op-row__amount ${item.dir === '+' ? 'is-income' : 'is-expense'}">
-          ${item.dir === '+' ? '+' : '−'}${formatMoney(item.amount, item.currency)}
+          ${item.dir === '+' ? '+' : ''}${formatMoney(item.amount, item.currency)}
         </span>
       </button>
     </li>

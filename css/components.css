@@ -434,7 +434,7 @@ select.input {
 }
 
 .op-row__amount.is-expense {
-  color: var(--negative);
+  color: var(--text);
 }
 
 /* Листы и модальные окна */
