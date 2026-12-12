@@ -1,6 +1,6 @@
 import { elementFromHtml, html, raw } from '../dom.js';
 import { BACK_BUTTON, CHEVRON, icons } from '../icons.js';
-import { parseAmountInput, toLocalInput } from '../format.js';
+import { formatMoney, parseAmountInput, toLocalInput } from '../format.js';
 import { categoryPickerRows } from '../data.js';
 import { confirmSheet, openSheet, showSheetError } from '../sheet.js';
 import { showToast } from '../toast.js';
@@ -142,7 +142,7 @@ export default {
     function walletOptions() {
       return wallets.map((wallet) => html`
         <option value="${wallet.id}"${wallet.id === state.walletId ? raw(' selected') : ''}>
-          ${wallet.name} · ${wallet.currency}
+          ${wallet.name} · ${wallet.currency} (${formatMoney(wallet.amount, wallet.currency)})
         </option>
       `).join('');
     }

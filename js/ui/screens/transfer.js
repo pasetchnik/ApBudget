@@ -1,6 +1,6 @@
 import { elementFromHtml, html, raw } from '../dom.js';
 import { BACK_BUTTON } from '../icons.js';
-import { parseAmountInput, toLocalInput } from '../format.js';
+import { formatMoney, parseAmountInput, toLocalInput } from '../format.js';
 import { confirmSheet, showSheetError } from '../sheet.js';
 import { showToast } from '../toast.js';
 
@@ -76,7 +76,7 @@ export default {
 
     function optionsMarkup() {
       return wallets.map((wallet) => html`
-        <option value="${wallet.id}">${wallet.name} · ${wallet.currency}</option>
+        <option value="${wallet.id}">${wallet.name} · ${wallet.currency} (${formatMoney(wallet.amount, wallet.currency)})</option>
       `).join('');
     }
 
