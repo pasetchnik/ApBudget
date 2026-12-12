@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ApBudget — тесты БД</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #18202f;
+      --muted: #667085;
+      --border: #d9deea;
+      --ok: #157347;
+      --ok-bg: #e8f7ef;
+      --fail: #b42318;
+      --fail-bg: #fdecea;
+      --accent: #2f6fed;
+      --accent-text: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #10141c;
+        --panel: #171d28;
+        --text: #ecf0f7;
+        --muted: #9aa5b8;
+        --border: #2a3342;
+        --ok: #6ee7a8;
+        --ok-bg: #10291d;
+        --fail: #fda29b;
+        --fail-bg: #351414;
+        --accent: #5b8cff;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    main {
+      width: min(980px, 100%);
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 18px 0 16px;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: var(--panel);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
+
+    .summary {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      margin-bottom: 14px;
+    }
+
+    .summary.ok {
+      border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+      background: var(--ok-bg);
+    }
+
+    .summary.fail {
+      border-color: color-mix(in srgb, var(--fail) 45%, var(--border));
+      background: var(--fail-bg);
+    }
+
+    .summary strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    ol.results {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    li.result {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+
+    li.result.ok {
+      border-left: 4px solid var(--ok);
+    }
+
+    li.result.fail {
+      border-left: 4px solid var(--fail);
+    }
+
+    .result-head {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .result-name {
+      font-weight: 600;
+    }
+
+    .result-meta {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    pre.error {
+      margin: 8px 0 0;
+      padding: 10px;
+      overflow-x: auto;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--fail-bg) 80%, var(--panel));
+      color: var(--fail);
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+      white-space: pre-wrap;
+    }
+
+    .hint {
+      margin-top: 18px;
+      font-size: 13px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ApBudget — Stage 1: тесты БД</h1>
+    <p>Проверка IndexedDB, валидации, кошельков, категорий, операций, переводов и JSON-снимков.</p>
+
+    <div class="toolbar">
+      <button id="run" type="button">Запустить все тесты</button>
+      <button id="reset" class="secondary" type="button">Удалить тестовую БД</button>
+    </div>
+
+    <div id="summary" class="summary">
+      <strong>Готово к запуску</strong>
+      <span id="summary-text">Тестов пока нет.</span>
+    </div>
+
+    <ol id="results" class="results"></ol>
+
+    <p class="hint">
+      Для ES-модулей страницу нужно открывать через HTTP, например:
+      <code>python -m http.server 8080</code>, затем <code>http://localhost:8080/tests/</code>.
+    </p>
+  </main>
+
+  <script type="module" src="./run.js"></script>
+</body>
+</html>
