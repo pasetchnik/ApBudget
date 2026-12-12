@@ -14,6 +14,7 @@ export const icons = Object.freeze({
   transfer: svg('<path d="M4 8h13"/><path d="m14 5 3 3-3 3"/><path d="M20 16H7"/><path d="m10 13-3 3 3 3"/>'),
   transferDown: svg('<path d="M12 4v14"/><path d="m6 12 6 6 6-6"/>'),
   list: svg('<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3.5 6h.01"/><path d="M3.5 12h.01"/><path d="M3.5 18h.01"/>'),
+  filter: svg('<path d="M3 5h18l-7 8v6l-4 2v-8z"/>'),
   chart: svg('<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/>'),
   categories: svg('<path d="M4 5h.01"/><path d="M4 12h.01"/><path d="M4 19h.01"/><path d="M8 5h12"/><path d="M8 12h12"/><path d="M8 19h12"/>'),
   chevronDown: svg('<path d="m6 9 6 6 6-6"/>'),

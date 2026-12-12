@@ -77,7 +77,7 @@ export default {
             <div class="card settings-card">
               <div class="settings-row">
                 <span class="settings-row__label">Этап</span>
-                <span class="settings-row__value">2 · Мобильный интерфейс</span>
+                <span class="settings-row__value">3 · Отчёты и фильтры</span>
               </div>
               <div class="settings-row">
                 <span class="settings-row__label">Хранилище</span>

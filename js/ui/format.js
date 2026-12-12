@@ -14,6 +14,26 @@ const monthFormatter = new Intl.DateTimeFormat('ru-RU', {
   month: 'long',
 });
 
+const longDateFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+});
+
+const longDateWithYearFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+const monthShortFormatter = new Intl.DateTimeFormat('ru-RU', {
+  month: 'short',
+});
+
+const monthYearFormatter = new Intl.DateTimeFormat('ru-RU', {
+  month: 'short',
+  year: 'numeric',
+});
+
 export function formatMoney(value, currency, { compact = false } = {}) {
   const amount = Number(value);
   const safeAmount = Number.isFinite(amount) ? amount : 0;
@@ -77,6 +97,62 @@ export function formatOperationDate(iso) {
 
 export function formatMonthLabel(date = new Date()) {
   return `${monthFormatter.format(date)} ${date.getFullYear()}`;
+}
+
+export function formatTime(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : dateTimeFormatter.format(date);
+}
+
+/** Заголовок группы дат в списке операций. */
+export function formatDateHeading(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayDiff = Math.round((startOfToday - startOfDate) / 86_400_000);
+
+  if (dayDiff === 0) {
+    return 'Сегодня';
+  }
+  if (dayDiff === 1) {
+    return 'Вчера';
+  }
+
+  return date.getFullYear() === now.getFullYear()
+    ? longDateFormatter.format(date)
+    : longDateWithYearFormatter.format(date);
+}
+
+/** Короткая подпись даты для оси X столбиков. */
+export function formatBarDate(date) {
+  return monthShortFormatter.format(date);
+}
+
+/** Полная дата выбранного столбца. */
+export function formatFullDate(date) {
+  return date.getFullYear() === new Date().getFullYear()
+    ? longDateFormatter.format(date)
+    : longDateWithYearFormatter.format(date);
+}
+
+export function formatMonthBucket(date) {
+  return monthYearFormatter.format(date);
+}
+
+export function formatDateRange(range) {
+  const from = range.fromDate;
+  const to = range.toDate;
+
+  if (from.getTime() === to.getTime()) {
+    return formatFullDate(from);
+  }
+
+  return `${longDateFormatter.format(from)} — ${formatFullDate(to)}`;
 }
 
 export function monthRange(date = new Date()) {

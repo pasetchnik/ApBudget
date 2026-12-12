@@ -1,4 +1,5 @@
 import { fromMinorUnits, toMinorUnits } from '../../src/core/money.js';
+import { rootCategory } from './analytics.js';
 import { formatOperationDate } from './format.js';
 
 export function indexById(items) {
@@ -139,6 +140,9 @@ export function toFeedItems(operations, {
         color: '#607D8B',
         name: outOperation.name || 'Перевод',
         subtitle: `${fromWallet?.name ?? 'Кошелёк'} → ${toWallet?.name ?? 'Кошелёк'} · ${formatOperationDate(outOperation.datetime)}`,
+        datetime: outOperation.datetime,
+        walletName: `${fromWallet?.name ?? 'Кошелёк'} → ${toWallet?.name ?? 'Кошелёк'}`,
+        walletIds: [outOperation.walletId, inOperation?.walletId].filter(Boolean),
       };
     } else {
       const category = categoriesById?.get(operation.categoryId);
@@ -153,6 +157,12 @@ export function toFeedItems(operations, {
         color: category?.color || '#607D8B',
         name: operation.name || category?.name || 'Операция',
         subtitle: `${wallet?.name ?? 'Кошелёк'} · ${formatOperationDate(operation.datetime)}`,
+        datetime: operation.datetime,
+        walletName: wallet?.name ?? 'Кошелёк',
+        categoryId: operation.categoryId,
+        walletId: operation.walletId,
+        walletIds: [operation.walletId],
+        comment: operation.comment,
       };
     }
 
@@ -202,14 +212,15 @@ export function summarizeExpenses(operations, {
     }
 
     totalMinor += minor;
-    const entry = totals.get(category.id) ?? {
-      category,
-      name: category.name,
-      color: category.color,
+    const root = rootCategory(category, categoriesById);
+    const entry = totals.get(root.id) ?? {
+      category: root,
+      name: root.name,
+      color: root.color,
       minor: 0,
     };
     entry.minor += minor;
-    totals.set(category.id, entry);
+    totals.set(root.id, entry);
   }
 
   const total = fromMinorUnits(totalMinor, currency);

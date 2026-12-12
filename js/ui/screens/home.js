@@ -7,6 +7,7 @@ import {
   monthRange,
 } from '../format.js';
 import { indexById, summarizeExpenses, toFeedItems } from '../data.js';
+import { drawDonutChart } from '../charts.js';
 import { showToast } from '../toast.js';
 import { operationDraft } from '../operation-draft.js';
 
@@ -32,6 +33,7 @@ async function loadHome(app) {
       categoriesById,
       walletsById,
       currency,
+      maxSlices: 3,
     }),
     feed: toFeedItems(operations, {
       walletsById,
@@ -40,20 +42,6 @@ async function loadHome(app) {
     }),
     monthLabel: formatMonthLabel(),
   };
-}
-
-function donutCircles(items) {
-  const radius = 48;
-  const circumference = 2 * Math.PI * radius;
-  let offset = 0;
-
-  return items.map((item) => {
-    const fullLength = (item.percent / 100) * circumference;
-    const length = Math.max(0, fullLength - 3);
-    const circle = html`<circle cx="60" cy="60" r="${radius}" fill="none" stroke="${item.color}" stroke-width="14" stroke-dasharray="${length.toFixed(2)} ${(circumference - length).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
-    offset += fullLength;
-    return circle;
-  }).join('');
 }
 
 function chartMarkup(data) {
@@ -78,10 +66,14 @@ function chartMarkup(data) {
       </span>
       <span class="chart__body">
         <span class="chart__donut">
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle class="chart__ring" cx="60" cy="60" r="48"></circle>
-            ${hasItems ? raw(`<g transform="rotate(-90 60 60)">${donutCircles(summary.items)}</g>`) : ''}
-          </svg>
+          <canvas
+            class="chart__canvas"
+            width="128"
+            height="128"
+            data-ref="home-donut"
+            role="img"
+            aria-label="${hasItems ? 'Диаграмма расходов по категориям' : 'Расходов за месяц нет'}"
+          ></canvas>
           <span class="chart__center">
             <strong>${formatMoney(summary.total, currency, { compact: true })}</strong>
             <span>${hasItems ? 'расходы' : 'нет расходов'}</span>
@@ -91,6 +83,16 @@ function chartMarkup(data) {
       </span>
     </button>
   `;
+}
+
+function drawHomeChart(container, summary) {
+  const canvas = container.querySelector('[data-ref="home-donut"]');
+  if (canvas) {
+    drawDonutChart(canvas, {
+      items: summary.items,
+      thickness: 17,
+    });
+  }
 }
 
 function feedMarkup(items) {
@@ -186,6 +188,7 @@ export default {
       refs.balance.textContent = formatMoney(next.defaultWallet?.amount ?? 0, next.currency);
       refs.balance.classList.toggle('is-negative', Boolean(next.defaultWallet && next.defaultWallet.amount < 0));
       refs.chart.innerHTML = chartMarkup(next);
+      drawHomeChart(element, next.summary);
       refs.feed.innerHTML = feedMarkup(next.feed);
     }
 
@@ -243,6 +246,12 @@ export default {
           break;
         default:
           break;
+      }
+    });
+
+    requestAnimationFrame(() => {
+      if (element.isConnected) {
+        drawHomeChart(element, data.summary);
       }
     });
 
