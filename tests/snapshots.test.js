@@ -19,15 +19,37 @@ test('Настройки: валюта и метаданные синхрони�
     const synced = await app.settings.setSyncMetadata({
       lastSyncTime: '2026-05-01T10:00:00+03:00',
       driveModifiedTime: '2026-05-02T10:00:00Z',
+      driveSettingsModifiedTime: '2026-05-02T11:00:00Z',
+      hasPendingChanges: true,
+      driveDataFileId: 'data-file-id',
+      driveSettingsFileId: 'settings-file-id',
     });
     assertEqual(synced.lastSyncTime, '2026-05-01T07:00:00.000Z');
     assertEqual(synced.driveModifiedTime, '2026-05-02T10:00:00.000Z');
+    assertEqual(synced.driveSettingsModifiedTime, '2026-05-02T11:00:00.000Z');
+    assertEqual(synced.hasPendingChanges, true);
+    assertEqual(synced.driveDataFileId, 'data-file-id');
+    assertEqual(synced.driveSettingsFileId, 'settings-file-id');
 
     const cleared = await app.settings.setSyncMetadata({
       lastSyncTime: null,
+      hasPendingChanges: false,
+      driveDataFileId: null,
     });
     assertEqual(cleared.lastSyncTime, null);
     assertEqual(cleared.driveModifiedTime, '2026-05-02T10:00:00.000Z');
+    assertEqual(cleared.hasPendingChanges, false);
+    assertEqual(cleared.driveDataFileId, null);
+    assertEqual(cleared.driveSettingsFileId, 'settings-file-id');
+
+    await assertRejects(
+      () => app.settings.setSyncMetadata({ hasPendingChanges: 'yes' }),
+      ERROR_CODES.INVALID_BOOLEAN,
+    );
+    await assertRejects(
+      () => app.settings.setSyncMetadata({ driveDataFileId: 42 }),
+      ERROR_CODES.VALIDATION_ERROR,
+    );
 
     await assertRejects(
       () => app.settings.update({ lastSyncTime: '2026-01-01T00:00:00Z' }),

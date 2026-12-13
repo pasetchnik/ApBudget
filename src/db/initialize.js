@@ -15,6 +15,10 @@ function createSettings() {
     defaultCurrency: DEFAULT_CURRENCY,
     lastSyncTime: null,
     driveModifiedTime: null,
+    driveSettingsModifiedTime: null,
+    hasPendingChanges: false,
+    driveDataFileId: null,
+    driveSettingsFileId: null,
   };
 }
 

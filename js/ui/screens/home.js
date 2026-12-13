@@ -4,6 +4,7 @@ import {
   formatMoney,
   formatMonthLabel,
   formatPercent,
+  formatTime,
   monthRange,
 } from '../format.js';
 import { indexById, summarizeExpenses, toFeedItems } from '../data.js';
@@ -129,6 +130,22 @@ function balanceClass(wallet) {
   return wallet && wallet.amount < 0 ? ' is-negative' : '';
 }
 
+function syncStatusText(state) {
+  if (!state) {
+    return '';
+  }
+
+  if (state.status === 'disabled') {
+    return 'Локальный режим';
+  }
+
+  if (state.status === 'idle' && state.lastSyncTime) {
+    return `Синхронизировано · ${formatTime(state.lastSyncTime)}`;
+  }
+
+  return state.label;
+}
+
 export default {
   async render({ app, navigate }) {
     operationDraft.clear();
@@ -145,8 +162,9 @@ export default {
             <strong class="home-head__balance${balanceClass(data.defaultWallet)}" data-ref="balance">
               ${formatMoney(data.defaultWallet?.amount ?? 0, data.currency)}
             </strong>
+            <span class="home-head__sync" data-ref="sync-status" hidden></span>
           </div>
-          <button type="button" class="icon-button" data-action="sync" aria-label="Обновить данные">
+          <button type="button" class="icon-button" data-action="sync" aria-label="Синхронизировать с Google Диском">
             ${raw(icons.refresh)}
           </button>
         </header>
@@ -180,8 +198,13 @@ export default {
       balance: element.querySelector('[data-ref="balance"]'),
       chart: element.querySelector('[data-ref="chart"]'),
       feed: element.querySelector('[data-ref="feed"]'),
+      syncStatus: element.querySelector('[data-ref="sync-status"]'),
       sync: element.querySelector('[data-action="sync"]'),
     };
+
+    let refreshing = false;
+    let destroyed = false;
+    let lastRevision = app.sync?.getState().revision ?? 0;
 
     function paint(next) {
       refs.walletName.textContent = next.defaultWallet?.name ?? 'ApBudget';
@@ -192,8 +215,74 @@ export default {
       refs.feed.innerHTML = feedMarkup(next.feed);
     }
 
+    async function refresh({ silent = true } = {}) {
+      if (refreshing || destroyed) {
+        return;
+      }
+
+      refreshing = true;
+      try {
+        const next = await loadHome(app);
+        if (!destroyed) {
+          paint(next);
+        }
+      } catch (error) {
+        if (!silent) {
+          showToast(error?.message ?? 'Не удалось обновить данные.', { type: 'error' });
+        }
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    function applySyncState(state) {
+      if (!state || destroyed) {
+        return;
+      }
+
+      refs.syncStatus.hidden = false;
+      refs.syncStatus.textContent = syncStatusText(state);
+      refs.syncStatus.classList.toggle('is-error', state.status === 'error' || state.status === 'offline');
+      refs.syncStatus.classList.toggle('is-pending', state.status === 'pending');
+      refs.sync.classList.toggle('is-syncing', state.status === 'syncing');
+      refs.sync.disabled = state.status === 'syncing' || state.signingIn;
+    }
+
+    const unsubscribe = app.sync
+      ? app.sync.subscribe((state) => {
+        applySyncState(state);
+
+        if (state.revision !== lastRevision) {
+          lastRevision = state.revision;
+          refresh();
+        }
+      })
+      : () => {};
+
     async function sync() {
-      if (refs.sync.disabled) {
+      const service = app.sync;
+
+      if (!service) {
+        await refresh({ silent: false });
+        showToast('Локальные данные обновлены.');
+        return;
+      }
+
+      const current = service.getState();
+
+      if (!current.configured) {
+        await refresh({ silent: false });
+        showToast('Локальные данные обновлены. Google Диск не настроен.');
+        return;
+      }
+
+      if (!current.signedIn) {
+        showToast('Войдите через Google в настройках.', { type: 'error' });
+        return;
+      }
+
+      if (current.offline) {
+        showToast('Нет подключения к интернету. Данные сохранены локально.', { type: 'error' });
         return;
       }
 
@@ -201,14 +290,35 @@ export default {
       refs.sync.classList.add('is-syncing');
 
       try {
-        const next = await loadHome(app);
-        paint(next);
-        showToast('Локальные данные обновлены. Синхронизация с облаком появится на Этапе 4.');
+        const revision = service.getState().revision;
+        const result = await service.syncNow({ manual: true, reason: 'manual' });
+
+        if (!result.ok) {
+          if (result.cancelled) {
+            showToast('Синхронизация отменена. Локальные изменения сохранены.');
+          } else if (result.reason === 'auth') {
+            showToast('Сессия Google истекла. Войдите снова.', { type: 'error' });
+          } else if (result.reason === 'offline') {
+            showToast('Нет подключения к интернету. Данные сохранены локально.', { type: 'error' });
+          } else {
+            showToast(result.error ?? 'Не удалось синхронизировать данные.', { type: 'error' });
+          }
+        } else if (result.downloaded > 0) {
+          showToast('Данные загружены с Google Диска.', { type: 'success' });
+        } else {
+          showToast('Синхронизировано с Google Диском.', { type: 'success' });
+        }
+
+        if (service.getState().revision === revision) {
+          await refresh({ silent: false });
+        }
       } catch (error) {
-        showToast(error?.message ?? 'Не удалось обновить данные.', { type: 'error' });
+        showToast(error?.message ?? 'Не удалось синхронизировать данные.', { type: 'error' });
       } finally {
-        refs.sync.disabled = false;
-        setTimeout(() => refs.sync.classList.remove('is-syncing'), 650);
+        if (service.getState().status !== 'syncing') {
+          refs.sync.disabled = false;
+          setTimeout(() => refs.sync.classList.remove('is-syncing'), 650);
+        }
       }
     }
 
@@ -255,6 +365,13 @@ export default {
       }
     });
 
-    return { element, title: 'Главная' };
+    return {
+      element,
+      title: 'Главная',
+      destroy() {
+        destroyed = true;
+        unsubscribe();
+      },
+    };
   },
 };

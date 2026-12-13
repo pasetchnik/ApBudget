@@ -553,7 +553,51 @@ export function normalizeSettingsObject(raw, { field = 'settings' } = {}) {
     driveModifiedTime: raw.driveModifiedTime === undefined || raw.driveModifiedTime === null
       ? null
       : normalizeDatetime(raw.driveModifiedTime, { field: `${field}.driveModifiedTime` }),
+    driveSettingsModifiedTime: raw.driveSettingsModifiedTime === undefined
+      || raw.driveSettingsModifiedTime === null
+      ? null
+      : normalizeDatetime(raw.driveSettingsModifiedTime, {
+        field: `${field}.driveSettingsModifiedTime`,
+      }),
+    hasPendingChanges: normalizeBoolean(raw.hasPendingChanges, {
+      field: `${field}.hasPendingChanges`,
+      label: 'hasPendingChanges',
+      fallback: false,
+    }),
+    driveDataFileId: normalizeOptionalDriveFileId(
+      raw.driveDataFileId,
+      `${field}.driveDataFileId`,
+    ),
+    driveSettingsFileId: normalizeOptionalDriveFileId(
+      raw.driveSettingsFileId,
+      `${field}.driveSettingsFileId`,
+    ),
   };
+}
+
+function normalizeOptionalDriveFileId(value, field) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  if (typeof value !== 'string') {
+    throw new ValidationError(
+      ERROR_CODES.SNAPSHOT_INVALID,
+      'Идентификатор файла Google Диска должен быть строкой.',
+      { field },
+    );
+  }
+
+  const id = value.trim();
+  if (id.length === 0 || id.length > 256) {
+    throw new ValidationError(
+      ERROR_CODES.SNAPSHOT_INVALID,
+      'Некорректный идентификатор файла Google Диска.',
+      { field },
+    );
+  }
+
+  return id;
 }
 
 export function normalizeSettingsSnapshot(snapshot) {
